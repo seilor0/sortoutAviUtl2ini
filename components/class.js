@@ -28,6 +28,8 @@ export class PackageModel extends Model {
    * @param {?number} args.order - **
    * @param {?number} args.initOrder - 読込時の並び順 **
    * @param {string[]} args.label - ** **
+   * @param {string[]} args.parents - **
+   * @param {string[]} args.tags - **
    * @param {number} args.hide - **
    * @param {boolean} args.toDelete - 書き出し時に削除するか否か
    * @param {boolean} args.uninstalled - 削除済みのパッケージか否か
@@ -38,6 +40,8 @@ export class PackageModel extends Model {
     order=null,
     initOrder=null, 
     label=[],
+    parents=[],
+    tags=[],
     hide=0,
     toDelete=false, 
     uninstalled=false, 
@@ -47,6 +51,8 @@ export class PackageModel extends Model {
     this.order       = order;
     this.initOrder   = initOrder;
     this.label       = label;
+    this.parents     = parents;
+    this.tags        = tags;
     this.hide        = hide;
     this.toDelete    = toDelete;
     this.uninstalled = uninstalled;
@@ -59,6 +65,8 @@ export class PackageModel extends Model {
       order       : this.order,
       initOrder   : this.initOrder,
       label       : this.label,
+      parents     : this.parents,
+      tags        : this.tags,
       hide        : this.hide,
       toDelete    : this.toDelete,
       uninstalled : this.uninstalled,
@@ -76,10 +84,13 @@ export class FontPackageModel extends PackageModel {
    * @param {?number} args.order - **
    * @param {?number} args.initOrder - 読込時の並び順 **
    * @param {string[]} args.label - ** **
+   * @param {string[]} args.parents - **
+   * @param {string[]} args.tags - **
    * @param {number} args.hide - **
    * @param {boolean} args.toDelete - 書き出し時に削除するか否か
    * @param {boolean} args.uninstalled - 削除済みのパッケージか否か
    * @param {Object} args.exProps - aviutl2.iniの「label/hide/order以外の」**読込時の**各種設定項目 **
+   * 
    * @param {Object} args.fontStyle - 
    * @param {?string} args.fontStyle.fontFamily - 
    * @param {?string} args.fontStyle.fontWeight - 
@@ -90,6 +101,8 @@ export class FontPackageModel extends PackageModel {
     order=null,
     initOrder=null, 
     label=[],
+    parents=[],
+    tags=[],
     hide=0,
     toDelete=false, 
     uninstalled=false, 
@@ -101,6 +114,8 @@ export class FontPackageModel extends PackageModel {
       order       : order,
       initOrder   : initOrder,
       label       : label,
+      parents     : parents,
+      tags        : tags,
       hide        : hide,
       toDelete    : toDelete,
       uninstalled : uninstalled,
@@ -115,6 +130,8 @@ export class FontPackageModel extends PackageModel {
       order       : this.order,
       initOrder   : this.initOrder,
       label       : this.label,
+      parents     : this.parents,
+      tags        : this.tags,
       hide        : this.hide,
       toDelete    : this.toDelete,
       uninstalled : this.uninstalled,
@@ -130,27 +147,27 @@ export class FolderModel extends Model {
   /**
    * @param {Object} args - 各種パラメータ
    * @param {string} args.name - フォルダ名
-   * @param {boolean} args.isOpen - フォルダの開閉状態
    * @param {?number} args.order
+   * @param {boolean} args.isOpen - フォルダの開閉状態
    * @param {(PackageModel|FolderModel)[]} args.children - 格納されているデータの配列
    */
   constructor({
     name='',
-    isOpen=true,
     order=null,
+    isOpen=true,
     children=[],
   }={}) {
     super({name:name});
-    this.isOpen = isOpen;
     this.order = order;
+    this.isOpen = isOpen;
     this.children = [...children];
   }
   // method
   clone() {
     return new FolderModel({
       name     : this.name,
-      isOpen   : this.isOpen,
       order    : this.order,
+      isOpen   : this.isOpen,
       children : this.children.map(model=>model.clone()),
     });
   }
