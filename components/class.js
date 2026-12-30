@@ -6,15 +6,21 @@ class Model {
   /**
    * @param {Object} args - 各種パラメータ
    * @param {string} args.name - パッケージ/フォルダ名
+   * @param {?number} args.order - 並び順
    */
   constructor({
     name='',
+    order=null,
   }={}) {
     this.name=name;
+    this.order=order;
   }
   // method
   clone() {
-    return new Model({name:this.name});
+    return new Model({
+      name: this.name, 
+      order: this.order,
+    });
   }
 }
 /**
@@ -25,7 +31,7 @@ export class PackageModel extends Model {
   /**
    * @param {Object} args - 各種パラメータ
    * @param {string} args.name - パッケージ名
-   * @param {?number} args.order - **
+   * @param {?number} args.order - 並び順
    * @param {?number} args.initOrder - 読込時の並び順 **
    * @param {string[]} args.parents - **
    * @param {string[]} args.tags - **
@@ -45,8 +51,10 @@ export class PackageModel extends Model {
     uninstalled=false, 
     exProps={},
   }={}) {
-    super({name:name});
-    this.order       = order;
+    super({
+      name: name,
+      order: order,
+    });
     this.initOrder   = initOrder;
     this.parents     = parents;
     this.tags        = tags;
@@ -77,7 +85,7 @@ export class FontPackageModel extends PackageModel {
   /**
    * @param {Object} args - 各種パラメータ
    * @param {string} args.name - パッケージ名
-   * @param {?number} args.order - **
+   * @param {?number} args.order - 並び順
    * @param {?number} args.initOrder - 読込時の並び順 **
    * @param {string[]} args.parents - **
    * @param {string[]} args.tags - **
@@ -139,7 +147,7 @@ export class FolderModel extends Model {
   /**
    * @param {Object} args - 各種パラメータ
    * @param {string} args.name - フォルダ名
-   * @param {?number} args.order
+   * @param {?number} args.order - 並び順
    * @param {boolean} args.isOpen - フォルダの開閉状態
    * @param {(PackageModel|FolderModel)[]} args.children - 格納されているデータの配列
    */
@@ -149,8 +157,10 @@ export class FolderModel extends Model {
     isOpen=true,
     children=[],
   }={}) {
-    super({name:name});
-    this.order = order;
+    super({
+      name: name,
+      order: order,
+    });
     this.isOpen = isOpen;
     this.children = [...children];
   }
