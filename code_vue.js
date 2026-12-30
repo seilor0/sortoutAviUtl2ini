@@ -210,7 +210,10 @@ const rootApp = createApp({
               if (!key) return;
               switch (key) {
                 case 'label':
-                  model.parents=value.split('\\').filter(Boolean);
+                  let arr = value.split(',').filter(Boolean);
+                  const firstLabel = arr.shift() ?? '';
+                  model.parents = firstLabel.split('\\').filter(Boolean);
+                  model.tags = arr;
                   break;
                 case 'hide':
                 case 'order':
@@ -369,7 +372,13 @@ const rootApp = createApp({
           .sort((a,b) => a.order - b.order)
           .forEach(packageModel=> {
             resultArr.push(`[${key}.${packageModel.name}]`);
-            resultArr.push(`label=${packageModel.parents.filter(Boolean).join('\\')}`);
+            const label = [
+              packageModel.parents.filter(Boolean).join('\\'),
+              ...packageModel.tags
+            ]
+              .filter(Boolean)
+              .join(',');
+            resultArr.push(`label=${label}`);
             resultArr.push(`hide=${packageModel.hide}`);
             resultArr.push(`order=${packageModel.order}`);
             Object.entries(packageModel.exProps).forEach(([key,value]) => resultArr.push(`${key}=${value}`));
