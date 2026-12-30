@@ -25,7 +25,7 @@ export default {
   setup(props, {emit}) {
     const packageStyle = computed(() => {
       if (props.setting.type !== 'Font') return null;
-      if (props.setting.previewFont.enabled) return null;
+      if (!props.setting.previewFont.enabled) return null;
       const addStyle = {
         fontSize : props.setting.previewFont.fontSize + 'rem',
         fontFamily : [
