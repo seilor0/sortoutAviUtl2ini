@@ -128,8 +128,9 @@ const rootApp = createApp({
         modelDatas.forEach(modelData => {
           // package model
           if (!modelData.children) {
-            modelData.props.label = [...labels];
+            modelData.label = [...labels];
             resultArr.push(modelData);
+
           // folder model
           } else {
             const arr = tree2flat(modelData.children, [...labels, modelData.name]);
@@ -148,7 +149,7 @@ const rootApp = createApp({
       const isAsc = setting.value.delDupSort.isAsc ? 1 : -1;
       const target = flatDataMap.value.get(setting.value.type);
       if (sortStyle==='order')
-        return target.toSorted((a,b) => isAsc * (a.props.order - b.props.order));
+        return target.toSorted((a,b) => isAsc * (a.order - b.order));
       else 
         return target.toSorted((a,b) => isAsc * (a[sortStyle] > b[sortStyle] ? 1 : -1));
     });
@@ -203,14 +204,23 @@ const rootApp = createApp({
               model.uninstalled = true;
             }
 
+            // 各種設定項目を読込
             splitArr.forEach(row => {
               let {key, value} = row.match(/(?<key>.+?)=(?<value>.*)/)?.groups ?? {};
               if (!key) return;
-              if (key=='label') value=value.split('\\').filter(Boolean);
-              else if (key=='hide'||key=='order') value = parseInt(value);
-              model.props[key] = value;
+              switch (key) {
+                case 'label':
+                  model[key]=value.split('\\').filter(Boolean);
+                  break;
+                case 'hide':
+                case 'order':
+                  model[key] = parseInt(value);
+                  break;
+                default:
+                  model.exProps[key] = value;
+              }
             });
-            model.initOrder = model.props.order;
+            model.initOrder = model.order;
             initFlatData.get(type).push(model);
           }
           else {
@@ -218,7 +228,7 @@ const rootApp = createApp({
           }
         });
       
-      initFlatData.forEach(arr => arr.sort((a,b) => a.props.order - b.props.order));
+      initFlatData.forEach(arr => arr.sort((a,b) => a.order - b.order));
 
       
       // update fontfamily set and add font style
@@ -252,7 +262,7 @@ const rootApp = createApp({
         const resultArr = [];
         modelArr.forEach(packageModel => {
           let addTarget = resultArr;
-          packageModel.props.label.forEach(label => {
+          packageModel.label.forEach(label => {
             const existFolder = addTarget.find(model=>model.name===label && model instanceof FolderModel);
             if (existFolder) {
               addTarget = existFolder.children;
@@ -356,13 +366,13 @@ const rootApp = createApp({
       flatDataMap.value.forEach((packageArr,key) => {
         packageArr
           .filter(pacakgeModel=>!pacakgeModel.toDelete)
-          .sort((a,b) => a.props.order - b.props.order)
+          .sort((a,b) => a.order - b.order)
           .forEach(packageModel=> {
             resultArr.push(`[${key}.${packageModel.name}]`);
-            Object.entries(packageModel.props).forEach(([key,value]) => {
-              if (key==='label') value = value.filter(Boolean).join('\\');
-              resultArr.push(`${key}=${value}`);
-            });
+            resultArr.push(`label=${packageModel.label.filter(Boolean).join('\\')}`);
+            resultArr.push(`hide=${packageModel.hide}`);
+            resultArr.push(`order=${packageModel.order}`);
+            Object.entries(packageModel.exProps).forEach(([key,value]) => resultArr.push(`${key}=${value}`));
           });
       });
 
@@ -404,7 +414,7 @@ const rootApp = createApp({
 
     function bulkSetHide (model, newState, includeDecendant=false) {
       // パッケージの場合
-      if (!model.children) model.props.hide = newState ? 1 : 0;
+      if (!model.children) model.hide = newState ? 1 : 0;
       // フォルダの場合
       else if (includeDecendant) model.children.forEach(child=>bulkSetHide(child, newState));
     }
@@ -422,7 +432,8 @@ const rootApp = createApp({
         // package model
         if (!modelData.children) {
           order = Math.floor(order) + 1;
-          modelData.props.order = order;
+          modelData.order = order;
+
         // folder model
         } else {
           order += 0.01;
@@ -493,11 +504,7 @@ const rootApp = createApp({
 
       // 挿入アイテムのソート ... 選択順で追加されてしまうため
       insertItems.value
-        .sort((a, b)=>{
-          const aOrder = a.model.children ? a.model.order : a.model.props.order;
-          const bOrder = b.model.children ? b.model.order : b.model.props.order;
-          return aOrder - bOrder;
-        });
+        .sort((a, b) => a.model.order - b.model.order);
 
       if (toAll) { // 全体の先頭/末尾へ
         // 大元アイテムの削除
@@ -558,11 +565,7 @@ const rootApp = createApp({
       
       // 挿入アイテムのソート ... 選択順で追加されてしまうため
       insertItems.value
-        .sort((a, b)=>{
-          const aOrder = a.model.children ? a.model.order : a.model.props.order;
-          const bOrder = b.model.children ? b.model.order : b.model.props.order;
-          return aOrder - bOrder;
-        });
+        .sort((a, b) => a.model.order - b.model.order);
 
       // 大元アイテムの削除
       insertItems.value.forEach(item=>{

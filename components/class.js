@@ -4,7 +4,6 @@
  */
 class Model {
   /**
-   * 
    * @param {Object} args - 各種パラメータ
    * @param {string} args.name - パッケージ/フォルダ名
    */
@@ -26,32 +25,44 @@ export class PackageModel extends Model {
   /**
    * @param {Object} args - 各種パラメータ
    * @param {string} args.name - パッケージ名
-   * @param {?number} args.initOrder - 読込時の並び順
+   * @param {?number} args.order - **
+   * @param {?number} args.initOrder - 読込時の並び順 **
+   * @param {string[]} args.label - ** **
+   * @param {number} args.hide - **
    * @param {boolean} args.toDelete - 書き出し時に削除するか否か
    * @param {boolean} args.uninstalled - 削除済みのパッケージか否か
-   * @param {Object} args.props - aviutl2.iniの各種設定項目
+   * @param {Object} args.exProps - aviutl2.iniの「label/hide/order以外の」**読込時の**各種設定項目 **
    */
   constructor({
     name='',
+    order=null,
     initOrder=null, 
+    label=[],
+    hide=0,
     toDelete=false, 
     uninstalled=false, 
-    props={},
+    exProps={},
   }={}) {
     super({name:name});
+    this.order       = order;
     this.initOrder   = initOrder;
+    this.label       = label;
+    this.hide        = hide;
     this.toDelete    = toDelete;
     this.uninstalled = uninstalled;
-    this.props       = structuredClone(props); // {order, hide, labels:[], ...}
+    this.exProps       = structuredClone(exProps);
   }
   // method
   clone() {
     return new PackageModel({
       name        : this.name,
+      order       : this.order,
       initOrder   : this.initOrder,
+      label       : this.label,
+      hide        : this.hide,
       toDelete    : this.toDelete,
       uninstalled : this.uninstalled,
-      props       : structuredClone(this.props),
+      exProps     : structuredClone(this.exProps),
     });
   }
 }
@@ -62,10 +73,13 @@ export class FontPackageModel extends PackageModel {
   /**
    * @param {Object} args - 各種パラメータ
    * @param {string} args.name - パッケージ名
-   * @param {?number} args.initOrder - 読込時の並び順
+   * @param {?number} args.order - **
+   * @param {?number} args.initOrder - 読込時の並び順 **
+   * @param {string[]} args.label - ** **
+   * @param {number} args.hide - **
    * @param {boolean} args.toDelete - 書き出し時に削除するか否か
    * @param {boolean} args.uninstalled - 削除済みのパッケージか否か
-   * @param {Object} args.props - 
+   * @param {Object} args.exProps - aviutl2.iniの「label/hide/order以外の」**読込時の**各種設定項目 **
    * @param {Object} args.fontStyle - 
    * @param {?string} args.fontStyle.fontFamily - 
    * @param {?string} args.fontStyle.fontWeight - 
@@ -73,18 +87,24 @@ export class FontPackageModel extends PackageModel {
    */
   constructor({
     name='',
+    order=null,
     initOrder=null, 
+    label=[],
+    hide=0,
     toDelete=false, 
     uninstalled=false, 
-    props={},
+    exProps={},
     fontStyle={fontFamily: null, fontWeight: null, fontStretch: null},
   }={}) {
     super({
-      name: name,
-      initOrder: initOrder,
-      toDelete: toDelete,
-      uninstalled: uninstalled,
-      props: structuredClone(props),
+      name        : name,
+      order       : order,
+      initOrder   : initOrder,
+      label       : label,
+      hide        : hide,
+      toDelete    : toDelete,
+      uninstalled : uninstalled,
+      exProps     : structuredClone(exProps),
     });
     this.fontStyle   = structuredClone(fontStyle);
   }
@@ -92,10 +112,12 @@ export class FontPackageModel extends PackageModel {
   clone() {
     return new FontPackageModel({
       name        : this.name,
+      order       : this.order,
       initOrder   : this.initOrder,
+      label       : this.label,
+      hide        : this.hide,
       toDelete    : this.toDelete,
       uninstalled : this.uninstalled,
-      props       : structuredClone(this.props),
       fontStyle   : structuredClone(this.fontStyle),
     });
   }

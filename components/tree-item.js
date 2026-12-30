@@ -192,7 +192,7 @@ export default {
       if (props.dragData.startModel?.model!==props.model) return;  
       // console.log('clicked tree-item', props.model);
       if (!props.model.children) {
-        props.model.props.hide = 1-props.model.props.hide;
+        props.model.hide = 1-props.model.hide;
       }
     }
     function mouseUpCtrlTreeItem (e) {
@@ -269,7 +269,7 @@ export default {
     </div>
   </details>
   
-  <p v-else v-if="!model.toDelete" class="package" :class="{'is-hide': model.props.hide, ...treeItemClass}" :style="packageStyle"
+  <p v-else v-if="!model.toDelete" class="package" :class="{'is-hide': model.hide, ...treeItemClass}" :style="packageStyle"
     @mouseenter.exact="mouseEnterExactToTreeItem"
     @mouseenter.ctrl="mouseEnterCtrlToTreeItem"
     @mouseleave.exact="mouseLeaveExactFromTreeItem"
