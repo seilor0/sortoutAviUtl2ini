@@ -27,7 +27,6 @@ export class PackageModel extends Model {
    * @param {string} args.name - パッケージ名
    * @param {?number} args.order - **
    * @param {?number} args.initOrder - 読込時の並び順 **
-   * @param {string[]} args.label - ** **
    * @param {string[]} args.parents - **
    * @param {string[]} args.tags - **
    * @param {number} args.hide - **
@@ -39,7 +38,6 @@ export class PackageModel extends Model {
     name='',
     order=null,
     initOrder=null, 
-    label=[],
     parents=[],
     tags=[],
     hide=0,
@@ -50,7 +48,6 @@ export class PackageModel extends Model {
     super({name:name});
     this.order       = order;
     this.initOrder   = initOrder;
-    this.label       = label;
     this.parents     = parents;
     this.tags        = tags;
     this.hide        = hide;
@@ -64,7 +61,6 @@ export class PackageModel extends Model {
       name        : this.name,
       order       : this.order,
       initOrder   : this.initOrder,
-      label       : this.label,
       parents     : this.parents,
       tags        : this.tags,
       hide        : this.hide,
@@ -83,7 +79,6 @@ export class FontPackageModel extends PackageModel {
    * @param {string} args.name - パッケージ名
    * @param {?number} args.order - **
    * @param {?number} args.initOrder - 読込時の並び順 **
-   * @param {string[]} args.label - ** **
    * @param {string[]} args.parents - **
    * @param {string[]} args.tags - **
    * @param {number} args.hide - **
@@ -100,7 +95,6 @@ export class FontPackageModel extends PackageModel {
     name='',
     order=null,
     initOrder=null, 
-    label=[],
     parents=[],
     tags=[],
     hide=0,
@@ -113,7 +107,6 @@ export class FontPackageModel extends PackageModel {
       name        : name,
       order       : order,
       initOrder   : initOrder,
-      label       : label,
       parents     : parents,
       tags        : tags,
       hide        : hide,
@@ -129,7 +122,6 @@ export class FontPackageModel extends PackageModel {
       name        : this.name,
       order       : this.order,
       initOrder   : this.initOrder,
-      label       : this.label,
       parents     : this.parents,
       tags        : this.tags,
       hide        : this.hide,

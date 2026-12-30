@@ -120,20 +120,20 @@ const rootApp = createApp({
       /**
        * 
        * @param {(PackageModel|FolderModel)[]} modelDatas 
-       * @param {string[]} labels 
+       * @param {string[]} parents 
        * @returns {(PackageModel|FolderModel)[]}
        */
-      function tree2flat (modelDatas, labels=[]) {
+      function tree2flat (modelDatas, parents=[]) {
         const resultArr = [];
         modelDatas.forEach(modelData => {
           // package model
           if (!modelData.children) {
-            modelData.label = [...labels];
+            modelData.parents = [...parents];
             resultArr.push(modelData);
 
           // folder model
           } else {
-            const arr = tree2flat(modelData.children, [...labels, modelData.name]);
+            const arr = tree2flat(modelData.children, [...parents, modelData.name]);
             resultArr.push(...arr);
           }
         });
@@ -210,7 +210,7 @@ const rootApp = createApp({
               if (!key) return;
               switch (key) {
                 case 'label':
-                  model[key]=value.split('\\').filter(Boolean);
+                  model.parents=value.split('\\').filter(Boolean);
                   break;
                 case 'hide':
                 case 'order':
@@ -262,12 +262,12 @@ const rootApp = createApp({
         const resultArr = [];
         modelArr.forEach(packageModel => {
           let addTarget = resultArr;
-          packageModel.label.forEach(label => {
-            const existFolder = addTarget.find(model=>model.name===label && model instanceof FolderModel);
+          packageModel.parents.forEach(parent => {
+            const existFolder = addTarget.find(model=>model.name===parent && model instanceof FolderModel);
             if (existFolder) {
               addTarget = existFolder.children;
             } else {
-              const newFolder = new FolderModel({name:label});
+              const newFolder = new FolderModel({name:parent});
               addTarget.push(newFolder);
               addTarget = newFolder.children;
             }
@@ -369,7 +369,7 @@ const rootApp = createApp({
           .sort((a,b) => a.order - b.order)
           .forEach(packageModel=> {
             resultArr.push(`[${key}.${packageModel.name}]`);
-            resultArr.push(`label=${packageModel.label.filter(Boolean).join('\\')}`);
+            resultArr.push(`label=${packageModel.parents.filter(Boolean).join('\\')}`);
             resultArr.push(`hide=${packageModel.hide}`);
             resultArr.push(`order=${packageModel.order}`);
             Object.entries(packageModel.exProps).forEach(([key,value]) => resultArr.push(`${key}=${value}`));
