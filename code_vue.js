@@ -47,17 +47,18 @@ const rootApp = createApp({
       {label:'パッケージ名', value:'name', isAsc:true},
     ]);
 
-    /** 現在インストールされているパッケージのセット
-     * @type {{loaded: boolean, data: Map.<string, Set.string>}}
+    /** 現在インストールされているパッケージが既に読み込まれているか否か
+     * @type {boolean}
      */
-    const installedPackage = {
-      loaded: false,
-      data: new Map([
-        [ 'Effect', new Set() ], // anm2, cam2, scn2, obj2, .object(alias)
-        [ 'Movement', new Set() ], // tra2
-        [ 'Params', new Set() ], // params
-      ])
-    };
+    let installedPackageIsLoaded = false;
+    /** 現在インストールされているパッケージのセットの集合体
+     * @type {Map.<string, Set.string>}
+     */
+    const installedPackage = new Map([
+      [ 'Effect', new Set() ], // anm2, cam2, scn2, obj2, .object(alias)
+      [ 'Movement', new Set() ], // tra2
+      [ 'Params', new Set() ], // params
+    ]);
 
     /** 対象外の設定項目を保存する配列
      * @type {string[]}
@@ -194,9 +195,9 @@ const rootApp = createApp({
             const model = type==='Font' ? new FontPackageModel({name:name}) : new PackageModel({name:name});
             
             if (
-               installedPackage.loaded &&
-               installedPackage.data.has(type) &&
-              !installedPackage.data.get(type).has(name)
+               installedPackageIsLoaded &&
+               installedPackage.has(type) &&
+              !installedPackage.get(type).has(name)
             ) {
               model.toDelete = true;
               model.uninstalled = true;
@@ -275,12 +276,12 @@ const rootApp = createApp({
       if (!files) return;
 
       // initialize
-      installedPackage.loaded = true;
-      installedPackage.data.values().forEach(set=>set.clear());
+      installedPackageIsLoaded = true;
+      installedPackage.values().forEach(set=>set.clear());
 
       // add default package
       Object.keys(defPackageDic).forEach(key=>
-        installedPackage.data.set(key, new Set(defPackageDic[key]))
+        installedPackage.set(key, new Set(defPackageDic[key]))
       );
 
       // add packages to installedPackage
@@ -295,16 +296,16 @@ const rootApp = createApp({
           text.split('\r\n').filter(Boolean).forEach(row => {
             if (row.charAt(0)===';') return;
             const paramname = row.match(/^(.+)=[\d\-., ]*$/)?.[1];
-            installedPackage.data.get('Params').add(`${paramname}@${filename}`);
+            installedPackage.get('Params').add(`${paramname}@${filename}`);
           });
         }
         // alias
         else if (extension==='object' || extension==='effect') {
-          installedPackage.data.get('Effect').add(`${extension}.${filename}`);
+          installedPackage.get('Effect').add(`${extension}.${filename}`);
         }
         // anm2?|cam2?|scn2?|obj2?|tra2?
         else {
-          const addTargetSet = installedPackage.data.get(extension.startsWith('tra') ? 'Movement' : 'Effect');
+          const addTargetSet = installedPackage.get(extension.startsWith('tra') ? 'Movement' : 'Effect');
           // デフォルトのスクリプトファイル
           if (filename==='script') {
             let text;
@@ -327,7 +328,7 @@ const rootApp = createApp({
       }));
 
       // reflect to packageData
-      installedPackage.data.forEach((set, key) => {
+      installedPackage.forEach((set, key) => {
         flatDataMap.value.get(key).forEach(pacakgeModel => {
           if (set.has(pacakgeModel.name)) return;
           pacakgeModel.uninstalled = true;
