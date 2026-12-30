@@ -60,6 +60,48 @@ export class PackageModel extends Model {
   }
 }
 /**
+ * フォントパッケージデータのクラス
+ */
+export class FontPackageModel extends PackageModel {
+  /**
+   * @param {Object} args - 各種パラメータ
+   * @param {string} args.name - パッケージ名
+   * @param {?number} args.initOrder - 読込時の並び順
+   * @param {boolean} args.toDelete - 書き出し時に削除するか否か
+   * @param {boolean} args.uninstalled - 削除済みのパッケージか否か
+   * @param {Object} args.props - 
+   * @param {Object} args.fontStyle - 
+   */
+  constructor({
+    name='',
+    initOrder=null, 
+    toDelete=false, 
+    uninstalled=false, 
+    props={},
+    fontStyle={}
+  }={}) {
+    super({
+      name: name,
+      initOrder: initOrder,
+      toDelete: toDelete,
+      uninstalled: uninstalled,
+      props: structuredClone(props),
+    });
+    this.fontStyle   = structuredClone(fontStyle);
+  }
+  // method
+  clone() {
+    return new FontPackageModel({
+      name        : this.name,
+      initOrder   : this.initOrder,
+      toDelete    : this.toDelete,
+      uninstalled : this.uninstalled,
+      props       : structuredClone(this.props),
+      fontStyle   : structuredClone(this.fontStyle),
+    });
+  }
+}
+/**
  * フォルダデータのクラス
  * @extends Model
  */
