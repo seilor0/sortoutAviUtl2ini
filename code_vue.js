@@ -4,7 +4,7 @@ import GoogleIcon from './components/google-icon.js';
 import ToggleButton from './components/toggle-button.js'
 import TreeItem from './components/tree-item.js';
 
-import {PackageModel, FolderModel} from './components/class.js'
+import {PackageModel, FontPackageModel, FolderModel} from './components/class.js'
 
 const {createApp, ref, computed, watch, onMounted, toRaw} = Vue;
 
@@ -47,22 +47,29 @@ const rootApp = createApp({
       {label:'パッケージ名', value:'name', isAsc:true},
     ]);
 
-    /** 現在インストールされているパッケージのセット
-     * @type {{loaded: boolean, data: Map.<string, Set.string>}}
+    /** 現在インストールされているパッケージが既に読み込まれているか否か
+     * @type {boolean}
      */
-    const installedPackage = {
-      loaded: false,
-      data: new Map([
-        [ 'Effect', new Set() ], // anm2, cam2, scn2, obj2, .object(alias)
-        [ 'Movement', new Set() ], // tra2
-        [ 'Params', new Set() ], // params
-      ])
-    };
+    let installedPackageIsLoaded = false;
+    /** 現在インストールされているパッケージのセットの集合体
+     * @type {Map.<string, Set.string>}
+     */
+    const installedPackage = new Map([
+      [ 'Effect', new Set() ], // anm2, cam2, scn2, obj2, .object(alias)
+      [ 'Movement', new Set() ], // tra2
+      [ 'Params', new Set() ], // params
+    ]);
 
+    /** 対象外の設定項目を保存する配列
+     * @type {string[]}
+     */
     const systemArr = [];
+    /** 読み込まれているフォントのフォントファミリーの集合
+     * @type {Set.string}
+     */
     const fontFamilySet = ref(new Set());
 
-    /** ツリー形式のパッケージデータ
+    /** ツリー形式のパッケージデータの集合
      * @type {Map.<string, (FolderModel|PackageModel)[]>}
      */
     const treeDataMap = ref(new Map([
@@ -72,7 +79,6 @@ const rootApp = createApp({
       [ 'Movement', [] ],
       [ 'Params',   [] ],
     ]));
-
     /** 読み込み時のtreeDataMap
      * @type {Map.<string, (FolderModel|PackageModel)[]>}
      */
@@ -84,33 +90,50 @@ const rootApp = createApp({
       [ 'Params',   [] ],
     ]);
 
+    const dataMapKeys = ref(new Set([
+      'Color',
+      'Effect',
+      'Font',
+      'Movement',
+      'Params',
+    ]));
+    /** 表示されているツリー形式のパッケージデータ
+     * @type {(FolderModel|PackageModel)[]}
+     */
     const shownTreeData = computed(()=>treeDataMap.value.get(setting.value.type));
     
     /** treeDataMapをflatにしたもの
      * @type {Map.<string, PackageModel[]>}
      */
-    const packageDataMap = computed(() => {
+    const flatDataMap = computed(() => {
       const resultMap = new Map();
       treeDataMap.value.forEach((modelDatas, key) => {
         orderTreeDatas(modelDatas);
-        const resultArr = tree2array(modelDatas);
+        const resultArr = tree2flat(modelDatas);
         resultMap.set(key, resultArr);
       });
-      console.log('compute package-data-map.');
+      console.log('compute flat-data-map.');
       console.log('treeDataMap : ', treeDataMap.value);
-      console.log('--> packageDataMap : ', resultMap);
+      console.log('--> flatDataMap : ', resultMap);
       return resultMap;
-  
-      function tree2array (modelDatas, labels=[]) {
+
+      /**
+       * 
+       * @param {(PackageModel|FolderModel)[]} modelDatas 
+       * @param {string[]} parents 
+       * @returns {(PackageModel|FolderModel)[]}
+       */
+      function tree2flat (modelDatas, parents=[]) {
         const resultArr = [];
         modelDatas.forEach(modelData => {
           // package model
           if (!modelData.children) {
-            modelData.props.label = [...labels];
+            modelData.parents = [...parents];
             resultArr.push(modelData);
+
           // folder model
           } else {
-            const arr = tree2array(modelData.children, [...labels, modelData.name]);
+            const arr = tree2flat(modelData.children, [...parents, modelData.name]);
             resultArr.push(...arr);
           }
         });
@@ -118,15 +141,15 @@ const rootApp = createApp({
       }
     });
 
-    /** packageDataMapをソートしたもの、「設定を削除」ページ用
+    /** flatDataMapをソートしたもの、「設定を削除」ページ用
      * @type {Map.<string, PackageModel[]>}
      */
     const delDupData = computed(() => {
       const sortStyle = setting.value.delDupSort.style;
       const isAsc = setting.value.delDupSort.isAsc ? 1 : -1;
-      const target = packageDataMap.value.get(setting.value.type);
+      const target = flatDataMap.value.get(setting.value.type);
       if (sortStyle==='order')
-        return target.toSorted((a,b) => isAsc * (a.props.order - b.props.order));
+        return target.toSorted((a,b) => isAsc * (a.order - b.order));
       else 
         return target.toSorted((a,b) => isAsc * (a[sortStyle] > b[sortStyle] ? 1 : -1));
     });
@@ -153,7 +176,7 @@ const rootApp = createApp({
       /** 読み込み時のflatなパッケージデータ
        * @type {Map<string, PackageModel[]}
        */
-      const initPackageData = new Map([
+      const initFlatData = new Map([
         [ 'Color',    [] ],
         [ 'Effect',   [] ],
         [ 'Font',     [] ],
@@ -167,42 +190,53 @@ const rootApp = createApp({
         .forEach(el => {
           if (/^(?:Color|Effect|Font|Movement|Params)\..+\](?:\r\n|\n|$)/.test(el)) {
             const splitArr = el.trim().split('\r\n');
-            const {type, name} = splitArr.shift().match(/(?<type>.+?)\.(?<name>.+?)]$/)?.groups ?? {};
+            const {type, name} = splitArr.shift().match(/(?<type>.+?)\.(?<name>.+?)\]$/)?.groups ?? {};
             if (!type) return;
 
-            const model = new PackageModel({name:name});
-            // const model = {name:name, initOrder:null, toDelete:false, uninstalled:false, props:{}};
+            const model = type==='Font' ? new FontPackageModel({name:name}) : new PackageModel({name:name});
             
             if (
-               installedPackage.loaded &&
-               installedPackage.data.has(type) &&
-              !installedPackage.data.get(type).has(name)
+               installedPackageIsLoaded &&
+               installedPackage.has(type) &&
+              !installedPackage.get(type).has(name)
             ) {
               model.toDelete = true;
               model.uninstalled = true;
             }
-      
+
+            // 各種設定項目を読込
             splitArr.forEach(row => {
               let {key, value} = row.match(/(?<key>.+?)=(?<value>.*)/)?.groups ?? {};
               if (!key) return;
-              if (key=='label') value=value.split('\\').filter(Boolean);
-              else if (key=='hide'||key=='order') value = parseInt(value);
-              model.props[key] = value;
+              switch (key) {
+                case 'label':
+                  let arr = value.split(',').filter(Boolean);
+                  const firstLabel = arr.shift() ?? '';
+                  model.parents = firstLabel.split('\\').filter(Boolean);
+                  model.tags = arr;
+                  break;
+                case 'hide':
+                case 'order':
+                  model[key] = parseInt(value);
+                  break;
+                default:
+                  model.exProps[key] = value;
+              }
             });
-            model.initOrder = model.props.order;
-            initPackageData.get(type).push(model);
+            model.initOrder = model.order;
+            initFlatData.get(type).push(model);
           }
           else {
             systemArr.push('[' + el.trim());
           }
         });
       
-      initPackageData.forEach(arr => arr.sort((a,b) => a.props.order - b.props.order));
+      initFlatData.forEach(arr => arr.sort((a,b) => a.order - b.order));
 
       
       // update fontfamily set and add font style
       const fontFamilyArr = [];
-      initPackageData.get('Font').forEach(model => {
+      initFlatData.get('Font').forEach(model => {
         let fontFamily = model.name;
         const fontDic = {fontFamily: null, fontWeight: null, fontStretch: null};
 
@@ -227,16 +261,16 @@ const rootApp = createApp({
 
 
       // transform to tree data
-      initPackageData.forEach((modelArr, key) => {
+      initFlatData.forEach((modelArr, key) => {
         const resultArr = [];
         modelArr.forEach(packageModel => {
           let addTarget = resultArr;
-          packageModel.props.label.forEach(label => {
-            const existFolder = addTarget.find(model=>model.name===label && model instanceof FolderModel);
+          packageModel.parents.forEach(parent => {
+            const existFolder = addTarget.find(model=>model.name===parent && model instanceof FolderModel);
             if (existFolder) {
               addTarget = existFolder.children;
             } else {
-              const newFolder = new FolderModel({name:label});
+              const newFolder = new FolderModel({name:parent});
               addTarget.push(newFolder);
               addTarget = newFolder.children;
             }
@@ -255,12 +289,12 @@ const rootApp = createApp({
       if (!files) return;
 
       // initialize
-      installedPackage.loaded = true;
-      installedPackage.data.values().forEach(set=>set.clear());
+      installedPackageIsLoaded = true;
+      installedPackage.values().forEach(set=>set.clear());
 
       // add default package
       Object.keys(defPackageDic).forEach(key=>
-        installedPackage.data.set(key, new Set(defPackageDic[key]))
+        installedPackage.set(key, new Set(defPackageDic[key]))
       );
 
       // add packages to installedPackage
@@ -275,16 +309,16 @@ const rootApp = createApp({
           text.split('\r\n').filter(Boolean).forEach(row => {
             if (row.charAt(0)===';') return;
             const paramname = row.match(/^(.+)=[\d\-., ]*$/)?.[1];
-            installedPackage.data.get('Params').add(`${paramname}@${filename}`);
+            installedPackage.get('Params').add(`${paramname}@${filename}`);
           });
         }
         // alias
         else if (extension==='object' || extension==='effect') {
-          installedPackage.data.get('Effect').add(`${extension}.${filename}`);
+          installedPackage.get('Effect').add(`${extension}.${filename}`);
         }
         // anm2?|cam2?|scn2?|obj2?|tra2?
         else {
-          const addTargetSet = installedPackage.data.get(extension.startsWith('tra') ? 'Movement' : 'Effect');
+          const addTargetSet = installedPackage.get(extension.startsWith('tra') ? 'Movement' : 'Effect');
           // デフォルトのスクリプトファイル
           if (filename==='script') {
             let text;
@@ -307,8 +341,8 @@ const rootApp = createApp({
       }));
 
       // reflect to packageData
-      installedPackage.data.forEach((set, key) => {
-        packageDataMap.value.get(key).forEach(pacakgeModel => {
+      installedPackage.forEach((set, key) => {
+        flatDataMap.value.get(key).forEach(pacakgeModel => {
           if (set.has(pacakgeModel.name)) return;
           pacakgeModel.uninstalled = true;
           pacakgeModel.toDelete = true;
@@ -332,16 +366,22 @@ const rootApp = createApp({
 
     function saveIniFile() {
       const resultArr = [...systemArr];
-      packageDataMap.value.forEach((packageArr,key) => {
+      flatDataMap.value.forEach((packageArr,key) => {
         packageArr
           .filter(pacakgeModel=>!pacakgeModel.toDelete)
-          .sort((a,b) => a.props.order - b.props.order)
+          .sort((a,b) => a.order - b.order)
           .forEach(packageModel=> {
             resultArr.push(`[${key}.${packageModel.name}]`);
-            Object.entries(packageModel.props).forEach(([key,value]) => {
-              if (key==='label') value = value.filter(Boolean).join('\\');
-              resultArr.push(`${key}=${value}`);
-            });
+            const label = [
+              packageModel.parents.filter(Boolean).join('\\'),
+              ...packageModel.tags
+            ]
+              .filter(Boolean)
+              .join(',');
+            resultArr.push(`label=${label}`);
+            resultArr.push(`hide=${packageModel.hide}`);
+            resultArr.push(`order=${packageModel.order}`);
+            Object.entries(packageModel.exProps).forEach(([key,value]) => resultArr.push(`${key}=${value}`));
           });
       });
 
@@ -383,11 +423,17 @@ const rootApp = createApp({
 
     function bulkSetHide (model, newState, includeDecendant=false) {
       // パッケージの場合
-      if (!model.children) model.props.hide = newState ? 1 : 0;
+      if (!model.children) model.hide = newState ? 1 : 0;
       // フォルダの場合
       else if (includeDecendant) model.children.forEach(child=>bulkSetHide(child, newState));
     }
 
+    /**
+     * Modelデータのorderを更新する関数
+     * @param {(PackageModel|FolderModel)[]} modelDatas 
+     * @param {number} startOrder 
+     * @returns 
+     */
     function orderTreeDatas (modelDatas, startOrder=0) {
       if (startOrder===0) console.log('order tree datas', modelDatas[0]?.name);
       let order = startOrder-1;
@@ -395,7 +441,8 @@ const rootApp = createApp({
         // package model
         if (!modelData.children) {
           order = Math.floor(order) + 1;
-          modelData.props.order = order;
+          modelData.order = order;
+
         // folder model
         } else {
           order += 0.01;
@@ -466,11 +513,7 @@ const rootApp = createApp({
 
       // 挿入アイテムのソート ... 選択順で追加されてしまうため
       insertItems.value
-        .sort((a, b)=>{
-          const aOrder = a.model.children ? a.model.order : a.model.props.order;
-          const bOrder = b.model.children ? b.model.order : b.model.props.order;
-          return aOrder - bOrder;
-        });
+        .sort((a, b) => a.model.order - b.model.order);
 
       if (toAll) { // 全体の先頭/末尾へ
         // 大元アイテムの削除
@@ -531,11 +574,7 @@ const rootApp = createApp({
       
       // 挿入アイテムのソート ... 選択順で追加されてしまうため
       insertItems.value
-        .sort((a, b)=>{
-          const aOrder = a.model.children ? a.model.order : a.model.props.order;
-          const bOrder = b.model.children ? b.model.order : b.model.props.order;
-          return aOrder - bOrder;
-        });
+        .sort((a, b) => a.model.order - b.model.order);
 
       // 大元アイテムの削除
       insertItems.value.forEach(item=>{
@@ -564,9 +603,8 @@ const rootApp = createApp({
       delDupSortType,
 
       setting,
-      treeDataMap,
+      dataMapKeys,
       shownTreeData,
-      packageDataMap,
 
       fontFamilySet,
 

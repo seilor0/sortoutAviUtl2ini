@@ -24,18 +24,16 @@ export default {
 
   setup(props, {emit}) {
     const packageStyle = computed(() => {
-      const previewFontFlag = props.setting.previewFont.enabled && props.setting.type==='Font';
-      if (!previewFontFlag) return null;
-      else {
-        const addStyle = {
-          fontSize : props.setting.previewFont.fontSize + 'rem',
-          fontFamily : [
-            props.model.fontStyle.fontFamily, 
-            props.setting.previewFont.defFontFamily
-          ].filter(Boolean).join(','), 
-        };
-        return [props.model.fontStyle, addStyle];
-      }
+      if (props.setting.type !== 'Font') return null;
+      if (props.setting.previewFont.enabled) return null;
+      const addStyle = {
+        fontSize : props.setting.previewFont.fontSize + 'rem',
+        fontFamily : [
+          props.model.fontStyle.fontFamily, 
+          props.setting.previewFont.defFontFamily
+        ].filter(Boolean).join(','), 
+      };
+      return [props.model.fontStyle, addStyle];
     });
 
     const treeItemClass = computed(() => {
@@ -194,7 +192,7 @@ export default {
       if (props.dragData.startModel?.model!==props.model) return;  
       // console.log('clicked tree-item', props.model);
       if (!props.model.children) {
-        props.model.props.hide = 1-props.model.props.hide;
+        props.model.hide = 1-props.model.hide;
       }
     }
     function mouseUpCtrlTreeItem (e) {
@@ -271,7 +269,7 @@ export default {
     </div>
   </details>
   
-  <p v-else v-if="!model.toDelete" class="package" :class="{'is-hide': model.props.hide, ...treeItemClass}" :style="packageStyle"
+  <p v-else v-if="!model.toDelete" class="package" :class="{'is-hide': model.hide, ...treeItemClass}" :style="packageStyle"
     @mouseenter.exact="mouseEnterExactToTreeItem"
     @mouseenter.ctrl="mouseEnterCtrlToTreeItem"
     @mouseleave.exact="mouseLeaveExactFromTreeItem"

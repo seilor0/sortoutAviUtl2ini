@@ -49,6 +49,7 @@
       </div>
 
       <div :data-process="setting.process">
+        <!-- 「Home」ページ -->
         <div v-if="setting.process==='home'">
           以下の2つのことが手軽にできるサイトです。
           <ul>
@@ -83,12 +84,13 @@
           </p>
         </div>
 
+        <!-- 「ラベル分け」ページ -->
         <div v-else-if="setting.process==='labeling'" style="display:flex;gap:4rem;"
           @mousedown.capture="mouseDownAll"
           @mouseup="mouseUpAll"
         >
           <aside class="float-menu">
-            <label v-for="name in treeDataMap.keys()" class="round-tag">
+            <label v-for="name in dataMapKeys" class="round-tag">
               <input type="radio" :value="name" v-model="setting.type" />
               {{name}}
             </label>
@@ -181,9 +183,10 @@
           </div>
         </div>
 
+        <!-- 「設定を削除」ページ -->
         <div v-else-if="setting.process==='del-dup'" style="display:flex;gap:3rem;">
           <aside class="float-menu">
-            <label v-for="name in treeDataMap.keys()" class="round-tag">
+            <label v-for="name in dataMapKeys" class="round-tag">
               <input type="radio" :value="name" v-model="setting.type" />
               {{name}}
             </label>
@@ -229,7 +232,7 @@
               <tbody>
                 <tr v-for="dic in delDupData" :class="{uninstalled:dic.uninstalled, 'to-delete':dic.toDelete}" @click="dic.toDelete=!dic.toDelete">
                   <td><input type="checkbox" v-model="dic.toDelete"/></td>
-                  <td>{{dic.props.order}}</td>
+                  <td>{{dic.order}}</td>
                   <td class="see-through">({{dic.initOrder}})</td>
                   <td :style="setting.previewFont.enabled && setting.type==='Font' ? [dic.fontStyle, {fontFamily : [dic.fontStyle.fontFamily, setting.previewFont.defFontFamily].filter(Boolean).join(',')}] : null">{{dic.name}}</td>
                   <td class="see-through">{{dic.props}}</td>
@@ -241,6 +244,7 @@
       </div>
     </div>
 
+    <!-- 「使い方」モーダルウィンドウ -->
     <basic-dialog id="modal" class="blue-header">
       <template #header>
         使い方 
