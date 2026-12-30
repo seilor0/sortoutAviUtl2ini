@@ -84,21 +84,28 @@ const rootApp = createApp({
       [ 'Params',   [] ],
     ]);
 
+    const dataMapKeys = ref(new Set([
+      'Color',
+      'Effect',
+      'Font',
+      'Movement',
+      'Params',
+    ]));
     const shownTreeData = computed(()=>treeDataMap.value.get(setting.value.type));
     
     /** treeDataMapをflatにしたもの
      * @type {Map.<string, PackageModel[]>}
      */
-    const packageDataMap = computed(() => {
+    const flatDataMap = computed(() => {
       const resultMap = new Map();
       treeDataMap.value.forEach((modelDatas, key) => {
         orderTreeDatas(modelDatas);
         const resultArr = tree2array(modelDatas);
         resultMap.set(key, resultArr);
       });
-      console.log('compute package-data-map.');
+      console.log('compute flat-data-map.');
       console.log('treeDataMap : ', treeDataMap.value);
-      console.log('--> packageDataMap : ', resultMap);
+      console.log('--> flatDataMap : ', resultMap);
       return resultMap;
   
       function tree2array (modelDatas, labels=[]) {
@@ -118,13 +125,13 @@ const rootApp = createApp({
       }
     });
 
-    /** packageDataMapをソートしたもの、「設定を削除」ページ用
+    /** flatDataMapをソートしたもの、「設定を削除」ページ用
      * @type {Map.<string, PackageModel[]>}
      */
     const delDupData = computed(() => {
       const sortStyle = setting.value.delDupSort.style;
       const isAsc = setting.value.delDupSort.isAsc ? 1 : -1;
-      const target = packageDataMap.value.get(setting.value.type);
+      const target = flatDataMap.value.get(setting.value.type);
       if (sortStyle==='order')
         return target.toSorted((a,b) => isAsc * (a.props.order - b.props.order));
       else 
@@ -308,7 +315,7 @@ const rootApp = createApp({
 
       // reflect to packageData
       installedPackage.data.forEach((set, key) => {
-        packageDataMap.value.get(key).forEach(pacakgeModel => {
+        flatDataMap.value.get(key).forEach(pacakgeModel => {
           if (set.has(pacakgeModel.name)) return;
           pacakgeModel.uninstalled = true;
           pacakgeModel.toDelete = true;
@@ -332,7 +339,7 @@ const rootApp = createApp({
 
     function saveIniFile() {
       const resultArr = [...systemArr];
-      packageDataMap.value.forEach((packageArr,key) => {
+      flatDataMap.value.forEach((packageArr,key) => {
         packageArr
           .filter(pacakgeModel=>!pacakgeModel.toDelete)
           .sort((a,b) => a.props.order - b.props.order)
@@ -566,7 +573,6 @@ const rootApp = createApp({
       setting,
       treeDataMap,
       shownTreeData,
-      packageDataMap,
 
       fontFamilySet,
 
