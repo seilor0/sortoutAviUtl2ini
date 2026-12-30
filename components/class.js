@@ -29,8 +29,7 @@ export class PackageModel extends Model {
    * @param {?number} args.initOrder - 読込時の並び順
    * @param {boolean} args.toDelete - 書き出し時に削除するか否か
    * @param {boolean} args.uninstalled - 削除済みのパッケージか否か
-   * @param {Object} args.props - 
-   * @param {Object} args.fontStyle - 
+   * @param {Object} args.props - aviutl2.iniの各種設定項目
    */
   constructor({
     name='',
@@ -38,14 +37,12 @@ export class PackageModel extends Model {
     toDelete=false, 
     uninstalled=false, 
     props={},
-    fontStyle={}
   }={}) {
     super({name:name});
     this.initOrder   = initOrder;
     this.toDelete    = toDelete;
     this.uninstalled = uninstalled;
     this.props       = structuredClone(props); // {order, hide, labels:[], ...}
-    this.fontStyle   = structuredClone(fontStyle);
   }
   // method
   clone() {
@@ -55,7 +52,6 @@ export class PackageModel extends Model {
       toDelete    : this.toDelete,
       uninstalled : this.uninstalled,
       props       : structuredClone(this.props),
-      fontStyle   : structuredClone(this.fontStyle),
     });
   }
 }
@@ -71,6 +67,9 @@ export class FontPackageModel extends PackageModel {
    * @param {boolean} args.uninstalled - 削除済みのパッケージか否か
    * @param {Object} args.props - 
    * @param {Object} args.fontStyle - 
+   * @param {?string} args.fontStyle.fontFamily - 
+   * @param {?string} args.fontStyle.fontWeight - 
+   * @param {?string} args.fontStyle.fontStretch - 
    */
   constructor({
     name='',
@@ -78,7 +77,7 @@ export class FontPackageModel extends PackageModel {
     toDelete=false, 
     uninstalled=false, 
     props={},
-    fontStyle={}
+    fontStyle={fontFamily: null, fontWeight: null, fontStretch: null},
   }={}) {
     super({
       name: name,
@@ -110,7 +109,7 @@ export class FolderModel extends Model {
    * @param {Object} args - 各種パラメータ
    * @param {string} args.name - フォルダ名
    * @param {boolean} args.isOpen - フォルダの開閉状態
-   * @param {string|null} args.order
+   * @param {?number} args.order
    * @param {(PackageModel|FolderModel)[]} args.children - 格納されているデータの配列
    */
   constructor({
@@ -131,7 +130,6 @@ export class FolderModel extends Model {
       isOpen   : this.isOpen,
       order    : this.order,
       children : this.children.map(model=>model.clone()),
-      // children : [...this.children],
     });
   }
   has(model) {

@@ -4,7 +4,7 @@ import GoogleIcon from './components/google-icon.js';
 import ToggleButton from './components/toggle-button.js'
 import TreeItem from './components/tree-item.js';
 
-import {PackageModel, FolderModel} from './components/class.js'
+import {PackageModel, FontPackageModel, FolderModel} from './components/class.js'
 
 const {createApp, ref, computed, watch, onMounted, toRaw} = Vue;
 
@@ -59,10 +59,16 @@ const rootApp = createApp({
       ])
     };
 
+    /** 対象外の設定項目を保存する配列
+     * @type {string[]}
+     */
     const systemArr = [];
+    /** 読み込まれているフォントのフォントファミリーの集合
+     * @type {Set.string}
+     */
     const fontFamilySet = ref(new Set());
 
-    /** ツリー形式のパッケージデータ
+    /** ツリー形式のパッケージデータの集合
      * @type {Map.<string, (FolderModel|PackageModel)[]>}
      */
     const treeDataMap = ref(new Map([
@@ -72,7 +78,6 @@ const rootApp = createApp({
       [ 'Movement', [] ],
       [ 'Params',   [] ],
     ]));
-
     /** 読み込み時のtreeDataMap
      * @type {Map.<string, (FolderModel|PackageModel)[]>}
      */
@@ -91,6 +96,9 @@ const rootApp = createApp({
       'Movement',
       'Params',
     ]));
+    /** 表示されているツリー形式のパッケージデータ
+     * @type {(FolderModel|PackageModel)[]}
+     */
     const shownTreeData = computed(()=>treeDataMap.value.get(setting.value.type));
     
     /** treeDataMapをflatにしたもの
@@ -100,15 +108,21 @@ const rootApp = createApp({
       const resultMap = new Map();
       treeDataMap.value.forEach((modelDatas, key) => {
         orderTreeDatas(modelDatas);
-        const resultArr = tree2array(modelDatas);
+        const resultArr = tree2flat(modelDatas);
         resultMap.set(key, resultArr);
       });
       console.log('compute flat-data-map.');
       console.log('treeDataMap : ', treeDataMap.value);
       console.log('--> flatDataMap : ', resultMap);
       return resultMap;
-  
-      function tree2array (modelDatas, labels=[]) {
+
+      /**
+       * 
+       * @param {(PackageModel|FolderModel)[]} modelDatas 
+       * @param {string[]} labels 
+       * @returns {(PackageModel|FolderModel)[]}
+       */
+      function tree2flat (modelDatas, labels=[]) {
         const resultArr = [];
         modelDatas.forEach(modelData => {
           // package model
@@ -117,7 +131,7 @@ const rootApp = createApp({
             resultArr.push(modelData);
           // folder model
           } else {
-            const arr = tree2array(modelData.children, [...labels, modelData.name]);
+            const arr = tree2flat(modelData.children, [...labels, modelData.name]);
             resultArr.push(...arr);
           }
         });
@@ -160,7 +174,7 @@ const rootApp = createApp({
       /** 読み込み時のflatなパッケージデータ
        * @type {Map<string, PackageModel[]}
        */
-      const initPackageData = new Map([
+      const initFlatData = new Map([
         [ 'Color',    [] ],
         [ 'Effect',   [] ],
         [ 'Font',     [] ],
@@ -174,11 +188,10 @@ const rootApp = createApp({
         .forEach(el => {
           if (/^(?:Color|Effect|Font|Movement|Params)\..+\](?:\r\n|\n|$)/.test(el)) {
             const splitArr = el.trim().split('\r\n');
-            const {type, name} = splitArr.shift().match(/(?<type>.+?)\.(?<name>.+?)]$/)?.groups ?? {};
+            const {type, name} = splitArr.shift().match(/(?<type>.+?)\.(?<name>.+?)\]$/)?.groups ?? {};
             if (!type) return;
 
-            const model = new PackageModel({name:name});
-            // const model = {name:name, initOrder:null, toDelete:false, uninstalled:false, props:{}};
+            const model = type==='Font' ? new FontPackageModel({name:name}) : new PackageModel({name:name});
             
             if (
                installedPackage.loaded &&
@@ -188,7 +201,7 @@ const rootApp = createApp({
               model.toDelete = true;
               model.uninstalled = true;
             }
-      
+
             splitArr.forEach(row => {
               let {key, value} = row.match(/(?<key>.+?)=(?<value>.*)/)?.groups ?? {};
               if (!key) return;
@@ -197,19 +210,19 @@ const rootApp = createApp({
               model.props[key] = value;
             });
             model.initOrder = model.props.order;
-            initPackageData.get(type).push(model);
+            initFlatData.get(type).push(model);
           }
           else {
             systemArr.push('[' + el.trim());
           }
         });
       
-      initPackageData.forEach(arr => arr.sort((a,b) => a.props.order - b.props.order));
+      initFlatData.forEach(arr => arr.sort((a,b) => a.props.order - b.props.order));
 
       
       // update fontfamily set and add font style
       const fontFamilyArr = [];
-      initPackageData.get('Font').forEach(model => {
+      initFlatData.get('Font').forEach(model => {
         let fontFamily = model.name;
         const fontDic = {fontFamily: null, fontWeight: null, fontStretch: null};
 
@@ -234,7 +247,7 @@ const rootApp = createApp({
 
 
       // transform to tree data
-      initPackageData.forEach((modelArr, key) => {
+      initFlatData.forEach((modelArr, key) => {
         const resultArr = [];
         modelArr.forEach(packageModel => {
           let addTarget = resultArr;
@@ -395,6 +408,12 @@ const rootApp = createApp({
       else if (includeDecendant) model.children.forEach(child=>bulkSetHide(child, newState));
     }
 
+    /**
+     * Modelデータのorderを更新する関数
+     * @param {(PackageModel|FolderModel)[]} modelDatas 
+     * @param {number} startOrder 
+     * @returns 
+     */
     function orderTreeDatas (modelDatas, startOrder=0) {
       if (startOrder===0) console.log('order tree datas', modelDatas[0]?.name);
       let order = startOrder-1;
