@@ -1,5 +1,13 @@
 
+/**
+ * パッケージ、フォルダの共通部分のクラス
+ */
 class Model {
+  /**
+   * 
+   * @param {Object} args - 各種パラメータ
+   * @param {string} args.name - パッケージ/フォルダ名
+   */
   constructor({
     name='',
   }={}) {
@@ -10,7 +18,20 @@ class Model {
     return new Model({name:this.name});
   }
 }
+/**
+ * パッケージデータのクラス
+ * @extends Model
+ */
 export class PackageModel extends Model {
+  /**
+   * @param {Object} args - 各種パラメータ
+   * @param {string} args.name - パッケージ名
+   * @param {?number} args.initOrder - 読込時の並び順
+   * @param {boolean} args.toDelete - 書き出し時に削除するか否か
+   * @param {boolean} args.uninstalled - 削除済みのパッケージか否か
+   * @param {Object} args.props - 
+   * @param {Object} args.fontStyle - 
+   */
   constructor({
     name='',
     initOrder=null, 
@@ -38,7 +59,18 @@ export class PackageModel extends Model {
     });
   }
 }
+/**
+ * フォルダデータのクラス
+ * @extends Model
+ */
 export class FolderModel extends Model {
+  /**
+   * @param {Object} args - 各種パラメータ
+   * @param {string} args.name - フォルダ名
+   * @param {boolean} args.isOpen - フォルダの開閉状態
+   * @param {string|null} args.order
+   * @param {(PackageModel|FolderModel)[]} args.children - 格納されているデータの配列
+   */
   constructor({
     name='',
     isOpen=true,
