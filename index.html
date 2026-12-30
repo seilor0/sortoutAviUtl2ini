@@ -88,7 +88,7 @@
           @mouseup="mouseUpAll"
         >
           <aside class="float-menu">
-            <label v-for="name in treeDataMap.keys()" class="round-tag">
+            <label v-for="name in dataMapKeys" class="round-tag">
               <input type="radio" :value="name" v-model="setting.type" />
               {{name}}
             </label>
@@ -183,7 +183,7 @@
 
         <div v-else-if="setting.process==='del-dup'" style="display:flex;gap:3rem;">
           <aside class="float-menu">
-            <label v-for="name in treeDataMap.keys()" class="round-tag">
+            <label v-for="name in dataMapKeys" class="round-tag">
               <input type="radio" :value="name" v-model="setting.type" />
               {{name}}
             </label>

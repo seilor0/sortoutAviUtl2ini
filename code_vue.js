@@ -571,7 +571,7 @@ const rootApp = createApp({
       delDupSortType,
 
       setting,
-      treeDataMap,
+      dataMapKeys,
       shownTreeData,
 
       fontFamilySet,
