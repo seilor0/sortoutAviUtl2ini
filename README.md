@@ -6,7 +6,7 @@
 
 ## Change Log
 
-Aviutl2 Beta45まで対応済  
+Aviutl2 2.1.24まで対応済  
 詳細情報・その他の更新情報は[ChangeLog.md](./ChangeLog.md)に記載
 
 ## Credits
